@@ -72,6 +72,7 @@ a { color: inherit; }
 .auth-card { border:1px solid rgba(255,255,255,.11); border-radius:20px; background:linear-gradient(145deg,rgba(27,29,37,.96),rgba(18,19,25,.96)); box-shadow:0 30px 80px rgba(0,0,0,.24); padding:30px; animation:rise .65s .08s ease-out both; }
 .auth-card h2 { font:700 28px var(--display); letter-spacing:-.04em; margin:4px 0 4px; }
 .auth-card .muted { margin:0 0 23px; }
+.auth-back { margin:4px 0 14px; }
 .tabs { display:flex; gap:5px; padding:4px; background:#101116; border:1px solid var(--line); border-radius:11px; margin:22px 0; }
 .tab-btn { border:0; flex:1; border-radius:8px; background:transparent; color:var(--muted); padding:9px; }
 .tab-btn.active { color:var(--text); background:#282a33; }
@@ -85,6 +86,7 @@ a { color: inherit; }
 .form-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; }
 .full { width:100%; }
 .notice { border:1px solid rgba(174,131,255,.22); border-radius:10px; padding:12px 14px; color:#d7c8ff; background:rgba(174,131,255,.07); font-size:12px; }
+.auth-shortcuts { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:11px; }
 .error-box { border-color:rgba(255,119,122,.26); color:#ffc3c4; background:rgba(255,119,122,.07); }
 .app-grid { max-width:1500px; margin:auto; padding:28px 4vw 70px; display:grid; grid-template-columns:220px minmax(0,1fr); gap:30px; }
 .sidebar { align-self:start; position:sticky; top:100px; }
