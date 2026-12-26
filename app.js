@@ -104,9 +104,9 @@
     if (!client || busy) { if (!client) render(); return; }
     busy = true;
     try {
-      const { data: auth, error: authError } = await client.auth.getUser();
+      const { data: auth, error: authError } = await client.auth.getSession();
       if (authError) throw authError;
-      currentUser = auth.user || null;
+      currentUser = auth.session ? auth.session.user : null;
       if (!currentUser) { profile = null; data = emptyData(); stopLive(); render(); return; }
       const { data: p, error: pError } = await client.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
       if (pError) throw pError;
