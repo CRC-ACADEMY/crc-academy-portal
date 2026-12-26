@@ -50,6 +50,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove("show", "error-box"), 3400);
   }
+  function authRedirectUrl() { return window.location.origin + window.location.pathname; }
   function fail(error) {
     console.error(error);
     toast(error && (error.message || error.error_description) ? (error.message || error.error_description) : String(error || "Something went wrong."), true);
@@ -66,6 +67,7 @@
     if (!window.supabase || !window.supabase.createClient) { toast("The Supabase client did not load. Check your connection and reload.", true); return false; }
     client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
     client.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") { authMode = "recover"; currentUser = null; profile = null; render(); }
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") refresh();
       if (event === "SIGNED_OUT") { currentUser = null; profile = null; stopLive(); render(); }
     });
@@ -168,13 +170,16 @@
   function renderAuth() {
     document.documentElement.style.setProperty("--accent", "var(--violet)");
     const configured = !!client;
+    const recovering = authMode === "recover";
+    const login = authMode === "login";
     app.innerHTML = '<div class="app-frame">' + header() + '<main class="auth-layout"><section class="hero-copy"><span class="eyebrow">One home · two disciplines</span><h1>Train with <span>purpose.</span><br>Grow with CRC.</h1><p>A clear space for class updates, attendance, coaching notes and fee records. Your academy and owner keep everything in sync.</p><div class="hero-orbit"><div class="hero-art"><div class="art-card dance-art"><span>01 · MOVEMENT</span><svg class="dancer-illustration" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="danceHalo"><stop offset="0" stop-color="#dbc9ff" stop-opacity=".38"/><stop offset="1" stop-color="#dbc9ff" stop-opacity="0"/></radialGradient><linearGradient id="danceBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4dfff"/><stop offset=".52" stop-color="#c9a5ff"/><stop offset="1" stop-color="#9d72e8"/></linearGradient><linearGradient id="danceDress" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0d5ff"/><stop offset=".55" stop-color="#c49bff"/><stop offset="1" stop-color="#8056ce"/></linearGradient></defs><circle class="dance-halo" cx="51" cy="50" r="47"/><path class="dance-trail" d="M11 77c14-10 23-14 34-13m18-28c10 1 17 7 25 15"/><path class="dancer-skirt" d="M49 39c7-3 13-2 18 3 6 6 9 13 17 20-9-2-15 1-20 7-5-6-11-10-19-13-4-2-7-4-10-8 6 0 10-3 14-9z"/><path class="dancer-limb" d="M49 29c-7-2-12-7-16-14-1-2-4-1-3 1 3 10 9 17 18 21"/><path class="dancer-limb" d="M57 28c7-4 12-10 14-18 1-2 4-1 3 1-1 11-7 20-16 25"/><path class="dancer-body" d="M50 25c3-2 7 0 8 3l4 12c-4 5-12 6-18 2l3-12c1-2 1-4 3-5z"/><path class="dancer-limb" d="M47 42c-4 8-9 14-16 20-4 3-8 6-12 8-2 1-1 4 1 3 11-3 22-9 29-18"/><path class="dancer-limb" d="M56 42c2 8 6 15 13 20 4 3 8 4 13 4 2 0 3 3 0 4-12 2-22-2-29-10-5-5-8-11-9-16"/><circle class="dancer-body" cx="54" cy="18" r="5.5"/><path class="dancer-hair" d="M48 17c0-6 4-9 9-8 4 1 6 5 5 9-2-2-4-3-6-3-2 3-4 4-8 4z"/><circle class="dance-glint" cx="80" cy="24" r="1.4"/><path class="dance-glint" d="M20 38v5m-2.5-2.5h5M82 79v4m-2-2h4"/></svg></div><div class="art-card target-art"><span>02 · FOCUS</span><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="37"/><circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="11"/><path d="M50 4 V96 M4 50 H96"/></svg></div></div><div class="orbit-copy">Move with intent<b>Dance · focus · form</b></div></div></section>' +
-      '<section class="auth-card"><span class="eyebrow">Welcome to CRC</span><h2>' + (authMode === "login" ? "Sign in to your space" : "Create your student ID") + '</h2><p class="muted">' + (authMode === "login" ? "Continue to your academy workspace." : "Your account starts pending owner approval.") + '</p>' +
+      '<section class="auth-card"><span class="eyebrow">Welcome to CRC</span><h2>' + (recovering ? "Set a new password" : login ? "Sign in to your space" : "Create your student ID") + '</h2><p class="muted">' + (recovering ? "Choose a new password for your CRC account." : login ? "Continue to your academy workspace." : "Your account starts pending owner approval.") + '</p>' +
       (!configured ? '<div class="notice">Connect a Supabase project to enable secure sign-in and live cloud sync. <button class="text-btn" data-action="config">Set up connection →</button></div>' : "") +
-      '<div class="tabs"><button class="tab-btn ' + (authMode === "login" ? "active" : "") + '" data-action="auth-mode" data-mode="login">Sign in</button><button class="tab-btn ' + (authMode === "register" ? "active" : "") + '" data-action="auth-mode" data-mode="register">Student registration</button></div>' +
-      '<form id="auth-form">' + (authMode === "register" ? '<div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" autocomplete="name" required maxlength="90" placeholder="Your name"></div><div class="field"><label for="academy">Academy</label><select id="academy" name="academy" required><option value="dance">CRC Dance Academy</option><option value="shooting">Chan Air Gun Shooting</option></select></div>' : "") +
-      '<div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="' + (authMode === "login" ? "current-password" : "new-password") + '" minlength="8" required placeholder="At least 8 characters"></div>' +
-      '<button class="primary-btn full" type="submit" ' + (!configured ? "disabled" : "") + ">" + (authMode === "login" ? "Sign in" : "Create student account") + "</button></form>" +
+      (recovering ? '<button class="text-btn auth-back" type="button" data-action="auth-mode" data-mode="login">← Back to sign in</button>' : '<div class="tabs"><button class="tab-btn ' + (login ? "active" : "") + '" data-action="auth-mode" data-mode="login">Sign in</button><button class="tab-btn ' + (!login ? "active" : "") + '" data-action="auth-mode" data-mode="register">Student registration</button></div>') +
+      '<form id="auth-form">' + (!login && !recovering ? '<div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" autocomplete="name" required maxlength="90" placeholder="Your name"></div><div class="field"><label for="academy">Academy</label><select id="academy" name="academy" required><option value="dance">CRC Dance Academy</option><option value="shooting">Chan Air Gun Shooting</option></select></div>' : "") +
+      (recovering ? '<div class="field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></div><div class="field"><label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required placeholder="Type it again"></div>' : '<div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="' + (login ? "current-password" : "new-password") + '" minlength="8" required placeholder="At least 8 characters"></div>') +
+      '<button class="primary-btn full" type="submit" ' + (!configured ? "disabled" : "") + ">" + (recovering ? "Update password" : login ? "Sign in" : "Create student account") + "</button></form>" +
+      (login ? '<div class="auth-shortcuts"><button class="text-btn" type="button" data-action="reset-password">Forgot password?</button><button class="text-btn" type="button" data-action="resend-confirmation">Resend confirmation email</button></div>' : "") +
       '<div class="footer-note">Student accounts can view their own records only. Owners manage academy data.</div></section></main></div>';
   }
   function renderPending() {
@@ -403,19 +408,46 @@
   async function submitAuth(form) {
     if (!client) { toast("Connect your cloud project first.", true); return; }
     const v = formValues(form);
+    const wasRecovering = authMode === "recover";
     try {
-      if (authMode === "login") {
+      if (authMode === "recover") {
+        if (v.password !== v.confirm_password) { toast("The passwords do not match.", true); return; }
+        const { error } = await client.auth.updateUser({ password:v.password });
+        if (error) throw error;
+        authMode = "login";
+        await client.auth.signOut();
+        toast("Password updated. Sign in with your new password.");
+      } else if (authMode === "login") {
         const { error } = await client.auth.signInWithPassword({ email:v.email.trim(), password:v.password });
         if (error) throw error;
       } else {
-        const { data: result, error } = await client.auth.signUp({ email:v.email.trim(), password:v.password, options:{ data:{ full_name:v.full_name.trim(), academy:v.academy } } });
+        const { data: result, error } = await client.auth.signUp({ email:v.email.trim(), password:v.password, options:{ data:{ full_name:v.full_name.trim(), academy:v.academy }, emailRedirectTo:authRedirectUrl() } });
         if (error) throw error;
         if (result.user && !result.session) toast("Check your email to confirm the account. Then sign in; owner approval is also required.");
         else toast("Account created. Your owner will approve access.");
         authMode = "login";
       }
-      await refresh();
+      if (!wasRecovering) await refresh();
+      else render();
     } catch (error) { fail(error); }
+  }
+  async function sendPasswordReset() {
+    const emailEl = $("#email");
+    const email = emailEl && emailEl.value.trim();
+    if (!email) { if (emailEl) emailEl.focus(); toast("Enter your email address first.", true); return; }
+    if (!client) { toast("Connect your cloud project first.", true); return; }
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo:authRedirectUrl() });
+    if (error) throw error;
+    toast("If that account exists, a password reset link is on its way.");
+  }
+  async function resendConfirmation() {
+    const emailEl = $("#email");
+    const email = emailEl && emailEl.value.trim();
+    if (!email) { if (emailEl) emailEl.focus(); toast("Enter your email address first.", true); return; }
+    if (!client) { toast("Connect your cloud project first.", true); return; }
+    const { error } = await client.auth.resend({ type:"signup", email, options:{ emailRedirectTo:authRedirectUrl() } });
+    if (error) throw error;
+    toast("If the account is awaiting confirmation, a new email is on its way.");
   }
   function openConfig() {
     const url = config ? config.supabaseUrl : "";
@@ -648,6 +680,8 @@
     const action = target.dataset.action;
     try {
       if (action === "auth-mode") { authMode = target.dataset.mode; render(); }
+      else if (action === "reset-password") await sendPasswordReset();
+      else if (action === "resend-confirmation") await resendConfirmation();
       else if (action === "config") openConfig();
       else if (action === "change-password") modalPassword();
       else if (action === "close-modal") modal.close();
