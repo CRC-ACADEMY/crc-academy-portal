@@ -4,17 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spring Boots &amp; Chan Airgun Shooting Range</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    body{font-family:"DM Sans",system-ui,Segoe UI,Arial,sans-serif}
+    .entrance-copy h1,.entrance-panel h2,.entrance-panel h3,.entrance-logos strong,.entrance-brand strong{font-family:"Space Grotesk",system-ui,Segoe UI,Arial,sans-serif}
+    .entrance-header{height:94px;padding:0 5vw}
+    .entrance-main{width:min(90%,1284px);max-width:none;min-height:calc(100vh - 94px);padding:72px 0 60px;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:clamp(36px,6.5vw,125px);align-items:start}
+    .entrance-copy .eyebrow,.entrance-panel .eyebrow{font-size:12px;letter-spacing:.15em}
+    .entrance-copy h1{font-size:clamp(48px,5.5vw,98px);line-height:1.05;letter-spacing:-.065em;margin:23px 0 25px}
+    .entrance-copy h1 span{display:block}
+    .entrance-copy p{font-size:clamp(16px,1.15vw,21px);line-height:1.5;max-width:640px;color:#b9bac7}
+    .entrance-logos{gap:16px;margin-top:38px}
+    .entrance-logos>div{padding:15px;border-radius:22px;gap:8px;background:linear-gradient(145deg,#20202c,#15171d)}
+    .entrance-logos>div:nth-child(2){background:linear-gradient(145deg,#252a22,#15171d)}
+    .entrance-logos img{width:100%;height:auto;aspect-ratio:1.35;object-fit:contain;border-radius:13px}
+    .entrance-logos strong{font-size:clamp(16px,1.3vw,24px);line-height:1.2;padding:6px 0 4px}
+    .entrance-panel{padding:clamp(24px,2.6vw,40px);border-radius:24px;gap:10px}
+    .entrance-panel h2{font-size:clamp(25px,2vw,36px);line-height:1.15;margin:0}
+    .entrance-panel>p{font-size:16px;margin-bottom:13px}
+    .entrance-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;background:#111218;border:1px solid var(--line);border-radius:12px}
+    .entrance-tabs button{border:0;background:transparent;color:var(--muted);padding:11px;border-radius:8px;font-weight:600}
+    .entrance-tabs button.selected{color:var(--ink);background:#292b35}
+    .entrance-detail{padding:20px 0 12px;min-height:132px}
+    .entrance-detail h3{font-size:21px;margin:7px 0 5px}.entrance-detail p{color:var(--muted);font-size:15px}
+    .entrance-panel .entrance-action{padding:15px 12px;font-size:16px}
+    .entrance-panel>small{text-align:center;margin-top:8px;line-height:1.5}
+    @media(max-width:900px){.entrance-main{gap:26px;width:92%;padding-top:42px}.entrance-logos{gap:8px}.entrance-logos>div{padding:9px;border-radius:14px}}
+    @media(max-width:700px){.entrance-header{height:auto;min-height:68px;padding:10px 14px}.entrance-main{display:grid;grid-template-columns:1fr;width:100%;padding:28px 16px;min-height:0;gap:20px}.entrance-copy h1{font-size:clamp(40px,11vw,60px);margin:12px 0}.entrance-copy h1 span{display:inline}.entrance-logos{margin-top:16px}.entrance-panel{padding:20px}.entrance-detail{min-height:0;padding:12px 0}}
+  </style>
 </head>
 <body><div class="public-demo-note">Public preview · Use sample data only. Changes stay in this browser.</div>
   <section id="entrance" class="entrance" hidden>
     <header class="entrance-header">
       <div class="entrance-brand"><div class="logos"><img src="../spring-boots.jpg" alt=""><img src="../chan-airgun-entrance.jpg" alt=""></div><div><strong>Spring Boots &amp; Chan Airgun Shooting Range</strong><small>Academy portal</small></div></div>
-      <span class="preview-badge">Local preview</span>
+      <span class="preview-badge">Preview mode</span>
     </header>
     <main class="entrance-main">
       <div class="entrance-copy">
-        <span class="eyebrow">TWO ACADEMIES · ONE WORKSPACE</span>
+        <span class="eyebrow">SPRING BOOTS · CHAN AIRGUN SHOOTING RANGE</span>
         <h1>Your academy <span>workspace.</span></h1>
         <p>Attendance, performance, courses, homework and fees for Spring Boots and Chan Airgun Shooting Range.</p>
         <div class="entrance-logos">
@@ -23,39 +53,46 @@
         </div>
       </div>
       <div class="entrance-panel">
-        <span class="eyebrow">ACADEMY PORTAL</span>
-        <h2>Choose a workspace</h2>
-        <p>Explore the owner tools or the student experience.</p>
-        <a class="primary entrance-action" href="owner.html">Owner portal</a>
-        <a class="btn entrance-action" href="student.html">Student portal</a>
-        <small>This preview saves data in this browser. Student sign-in and online payments are not connected.</small>
+        <span class="eyebrow">ACADEMY PORTAL</span><h2>Open your workspace</h2><p>Choose the owner or student experience.</p>
+        <div class="entrance-tabs" role="group" aria-label="Workspace type"><button type="button" id="choose-owner" class="selected" aria-pressed="true">Owner</button><button type="button" id="choose-student" aria-pressed="false">Student</button></div>
+        <div class="entrance-detail" aria-live="polite"><span class="eyebrow" id="choice-label">OWNER WORKSPACE</span><h3 id="choice-title">Academy management</h3><p id="choice-description">Manage students, attendance, fees, courses and homework.</p></div>
+        <a class="primary entrance-action" id="choice-link" href="owner.html">Open owner portal</a>
+        <small>Preview mode · Data stays in this browser. Sign-in and online payments are not connected.</small>
       </div>
     </main>
   </section>
   <div class="shell">
     <aside class="sidebar">
       <div class="identity"><div class="logos"><img src="../spring-boots.jpg" alt="Spring Boots"><img src="../chan-airgun-entrance.jpg" alt="Chan Airgun Shooting Range"></div><div><strong>Academy workspace</strong><small>Spring Boots &amp; Chan Airgun Shooting Range</small></div></div>
-      <div class="nav-label">WORKSPACE</div>
-      <nav id="navigation" aria-label="Workspace navigation"></nav>
+      <div class="nav-label">WORKSPACE</div><nav id="navigation" aria-label="Workspace navigation"></nav>
       <button class="home-link" id="entrance-home" type="button">← Portal entrance</button>
       <div class="side-note"><span class="dot"></span> Local workspace<br><small id="storage-status">Loading local records…</small></div>
     </aside>
     <main>
-      <header class="top"><div><span class="eyebrow">ACADEMY PORTAL</span><h1 id="page-title">Overview</h1></div>
-        <div class="top-controls">
-          <div class="filter">Workspace<span class="workspace-badge" id="workspace-view">Owner workspace</span></div>
-          <label class="filter" id="academy-control">Academy<select id="academy-filter"><option value="all">All academies</option><option value="dance">Spring Boots</option><option value="range">Chan Airgun Shooting Range</option></select></label>
-          <label class="filter" id="student-control" hidden>Preview student<select id="student-picker"></select></label>
-        </div>
-      </header>
+      <header class="top"><div><span class="eyebrow">ACADEMY PORTAL</span><h1 id="page-title">Overview</h1></div><div class="top-controls">
+        <div class="filter">Workspace<span class="workspace-badge" id="workspace-view">Owner workspace</span></div>
+        <label class="filter" id="academy-control">Academy<select id="academy-filter"><option value="all">All academies</option><option value="dance">Spring Boots</option><option value="range">Chan Airgun Shooting Range</option></select></label>
+        <label class="filter" id="student-control" hidden>Preview student<select id="student-picker"></select></label>
+      </div></header>
       <section id="content" aria-live="polite"></section>
     </main>
   </div>
   <dialog id="dialog"><form id="dialog-form"><div id="dialog-content"></div><div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit" id="save">Save</button></div></form></dialog>
   <div id="message" role="status"></div>
   <script src="workbook.js"></script>
+  <script>
+    (() => {
+      const owner=document.getElementById("choose-owner"), student=document.getElementById("choose-student");
+      function choose(isOwner) {
+        for(const [button,selected] of [[owner,isOwner],[student,!isOwner]]) { button.classList.toggle("selected",selected);button.setAttribute("aria-pressed",String(selected)); }
+        document.getElementById("choice-label").textContent=isOwner?"OWNER WORKSPACE":"STUDENT WORKSPACE";
+        document.getElementById("choice-title").textContent=isOwner?"Academy management":"Student learning";
+        document.getElementById("choice-description").textContent=isOwner?"Manage students, attendance, fees, courses and homework.":"View performance, attendance, homework, fees and messages.";
+        const link=document.getElementById("choice-link");link.textContent=isOwner?"Open owner portal":"Open student portal";link.href=isOwner?"owner.html":"student.html";
+      }
+      owner.addEventListener("click",()=>choose(true));student.addEventListener("click",()=>choose(false));
+    })();
+  </script>
   <script src="app.js"></script>
 </body>
 </html>
-
-
