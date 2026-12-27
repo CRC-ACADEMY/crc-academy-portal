@@ -18,6 +18,8 @@
   let profile = null;
   let activeView = "overview";
   let academyFilter = "all";
+  let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let selectedAttendanceDate = "";
   let data = emptyData();
   let authMode = "login";
   let toastTimer = 0;
@@ -95,6 +97,11 @@
     if (error) return "";
     return result && result.signedUrl || "";
   }
+  const qrStoragePrefix = "storage:academy-assets:";
+  function qrStoragePath(value) {
+    const saved = String(value || "");
+    return saved.startsWith(qrStoragePrefix) ? saved.slice(qrStoragePrefix.length) : "";
+  }
   async function loadRows(table, queryFn) {
     let q = client.from(table).select("*");
     if (queryFn) q = queryFn(q);
@@ -133,6 +140,10 @@
       const receiptRows = owner ? payments.filter(x => x.receipt_path) : payments.filter(x => x.receipt_path);
       await Promise.all(receiptRows.map(async row => { row._receiptUrl = await signedUrl("fee-receipts", row.receipt_path); }));
       await Promise.all(submissions.filter(x => x.storage_path).map(async row => { row._videoUrl = await signedUrl("task-videos", row.storage_path); }));
+      await Promise.all(settings.map(async row => {
+        const path = qrStoragePath(row.payment_qr_url);
+        if (path) row._paymentQrUrl = await signedUrl("academy-assets", path);
+      }));
       startLive();
       render();
     } catch (error) {
@@ -298,16 +309,18 @@
     const cards = ["dance", "shooting"].filter(a => academyFilter === "all" || academyFilter === a).map(a => {
       const s = settingFor(a);
       const mapLink = safeUrl(s.map_url);
+      const qr = s._paymentQrUrl || safeUrl(s.payment_qr_url);
       return '<div class="location-card"><div class="panel-head"><div><span class="panel-kicker">' +
         esc(academyName[a]) + '</span><h3>' + esc(s.location || "Location not set") +
         '</h3></div><button class="secondary-btn small" data-action="edit-settings" data-academy="' +
         a + '">Edit</button></div><p><span class="location-mark">◷</span>' +
         esc(s.schedule || "Class schedule not set") + '</p><p><span class="location-mark">₹</span>Monthly fee ' +
         esc(money(s.fee_amount)) + '</p>' +
+        (qr ? '<img class="academy-qr-preview" src="' + esc(qr) + '" alt="' + esc(academyName[a]) + ' payment QR code">' : "") +
         (mapLink ? '<a class="text-btn" href="' + esc(mapLink) + '" target="_blank" rel="noopener">Open map ↗</a>' : "") +
         "</div>";
     }).join("");
-    const academyPanel = '<div class="panel"><div class="panel-head"><div><h2>Academy locations & fees</h2><p>Set the class address, timings, fee and student payment QR link.</p></div></div><div class="list">' +
+    const academyPanel = '<div class="panel"><div class="panel-head"><div><h2>Academy locations & fees</h2><p>Set class details, fees and upload a payment QR image for students.</p></div></div><div class="list">' +
       (cards || emptyBox("No academy details.")) + "</div></div>";
     const toolsPanel = '<div class="panel"><div class="panel-head"><div><h2>Owner tools</h2><p>Keep a portable copy of your current data.</p></div></div><div class="quick-stats">' +
       '<button class="secondary-btn" data-action="export-backup">Download JSON backup</button><button class="secondary-btn" data-action="config">Cloud connection</button></div>' +
@@ -325,19 +338,33 @@
     return '<div class="kpi-grid">' + cards.map(x => '<div class="kpi"><div class="kpi-label">' + x[0] + '</div><div class="kpi-value">' + x[1] + '</div><div class="kpi-note">' + x[2] + "</div></div>").join("") + "</div>";
   }
   function attendanceCalendar(rows) {
-    const now = new Date();
-    const year = now.getFullYear(), month = now.getMonth();
+    const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
     const first = new Date(year, month, 1).getDay();
     const days = new Date(year, month + 1, 0).getDate();
-    const index = new Map(rows.map(r => [r.class_date, r.status]));
-    let cells = ["S","M","T","W","T","F","S"].map(x => '<div class="cal-head">' + x + "</div>").join("");
-    for (let i = 0; i < first; i++) cells += '<div class="cal-day empty"></div>';
+    const monthKey = year + "-" + String(month + 1).padStart(2,"0");
+    const records = new Map(rows.map(r => [r.class_date, r]));
+    const monthRows = rows.filter(r => String(r.class_date || "").startsWith(monthKey));
+    const selectedDate = selectedAttendanceDate.startsWith(monthKey) ? selectedAttendanceDate : (monthRows[0] && monthRows[0].class_date || "");
+    const selected = selectedDate ? records.get(selectedDate) : null;
+    let cells = ["S","M","T","W","T","F","S"].map(x => '<div class="cal-head" role="columnheader">' + x + "</div>").join("");
+    for (let i = 0; i < first; i++) cells += '<div class="cal-day empty" aria-hidden="true"></div>';
     for (let d = 1; d <= days; d++) {
-      const key = year + "-" + String(month + 1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
-      const status = index.get(key) || "";
-      cells += '<div class="cal-day ' + esc(status) + '" title="' + esc(status || "No mark") + '">' + d + "</div>";
+      const key = monthKey + "-" + String(d).padStart(2,"0");
+      const record = records.get(key);
+      const status = record && record.status || "";
+      const label = fmtDate(key) + (status ? ": " + status : ": no attendance mark");
+      cells += '<button type="button" class="cal-day ' + esc(status) + (key === selectedDate ? " selected" : "") + '" data-action="calendar-day" data-date="' + key + '" aria-label="' + esc(label) + '" aria-pressed="' + (key === selectedDate) + '">' + d + "</button>";
     }
-    return '<div class="calendar">' + cells + "</div>";
+    const monthLabel = calendarMonth.toLocaleDateString(undefined, { month:"long", year:"numeric" });
+    const attended = monthRows.filter(r => r.status === "present" || r.status === "late").length;
+    const absent = monthRows.filter(r => r.status === "absent").length;
+    const detail = selected
+      ? '<div class="calendar-detail"><div class="calendar-detail-head"><strong>' + esc(fmtDate(selected.class_date)) + '</strong>' + statusBadge(selected.status) + '</div><p>' + esc(selected.note || "No coach note for this date.") + '</p></div>'
+      : (selectedDate ? '<div class="calendar-detail"><strong>' + esc(fmtDate(selectedDate)) + '</strong><p>No attendance mark recorded for this date.</p></div>' : '<div class="calendar-detail"><p>No attendance marks in this month. Use the arrows to view another month.</p></div>');
+    return '<div class="calendar-nav"><button type="button" class="calendar-nav-btn" data-action="calendar-month" data-step="-1" aria-label="Previous month">‹</button><strong>' + esc(monthLabel) + '</strong><button type="button" class="calendar-nav-btn" data-action="calendar-today">This month</button><button type="button" class="calendar-nav-btn" data-action="calendar-month" data-step="1" aria-label="Next month">›</button></div>' +
+      '<div class="calendar" role="grid" aria-label="Attendance for ' + esc(monthLabel) + '">' + cells + '</div>' +
+      '<div class="calendar-legend"><span><i class="present"></i> Present</span><span><i class="late"></i> Late</span><span><i class="absent"></i> Absent</span></div>' +
+      '<p class="calendar-summary">' + attended + ' attended' + (absent ? ' · ' + absent + ' absent' : "") + '</p>' + detail;
   }
   function studentOverview() {
     const quote = sortedQuote();
@@ -347,7 +374,7 @@
     const loc = '<div class="location-card"><span class="panel-kicker">Your next session</span><h3 style="margin-top:8px">' + esc(set.location || "Ask your academy owner for the class location") + '</h3><p>' + esc(set.schedule || "Class time has not been added yet.") + "</p>" + (set.map_url && safeUrl(set.map_url) ? '<a href="' + esc(safeUrl(set.map_url)) + '" target="_blank" rel="noopener" class="text-btn">Open class map ↗</a>' : "") + "</div>";
     return studentHeading("Good to see you, " + esc(profile.full_name.split(/\s+/)[0]) + ".", "Your training progress and academy updates, together.", today ? statusBadge(today.status) : "") +
       studentStats() + '<div class="dash-grid">' +
-      panel("This month", attendanceCalendar(data.attendance), '<span class="badge">' + esc(new Date().toLocaleDateString(undefined,{month:"long"})) + "</span>", "Your marked class days") +
+      panel("Attendance calendar", attendanceCalendar(data.attendance), "", "Select a date to see its mark and coach note") +
       '<section class="panel quote-card"><div class="quote-mark">“</div><div class="quote-text">' + esc(quote.text) + '</div><div class="quote-author">' + esc(quote.author || "CRC Training Note") + "</div></section></div>" +
       '<div class="dash-grid" style="margin-top:14px">' + panel("My assigned tasks", tasks ? '<div class="list">' + tasks + "</div>" : emptyBox("No tasks assigned. Your coach will add them here."), '<button class="text-btn" data-action="view" data-view="tasks">View tasks</button>') + panel("Class location", loc) + "</div>" +
       '<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Performance notes</h2><p>Points and coaching updates from your owner.</p></div></div>' +
@@ -357,7 +384,7 @@
     const set = settingFor(profile.academy);
     const rows = data.attendance.map(a => '<tr><td>' + esc(fmtDate(a.class_date)) + '</td><td>' + statusBadge(a.status) + '</td><td>' + esc(a.note || "—") + "</td></tr>").join("");
     return studentHeading("My attendance", "Every mark recorded by your academy owner.") +
-      '<div class="dash-grid">' + panel("Marked calendar", attendanceCalendar(data.attendance), "", "Green present · amber late · red absent") +
+      '<div class="dash-grid">' + panel("Marked calendar", attendanceCalendar(data.attendance), "", "Browse months and select a date for its attendance details") +
       panel("Class location", '<div class="location-card"><h3>' + esc(set.location || "Location not set") + '</h3><p>' + esc(set.schedule || "Schedule not set") + "</p>" + (set.map_url && safeUrl(set.map_url) ? '<a class="text-btn" href="' + esc(safeUrl(set.map_url)) + '" target="_blank" rel="noopener">Open class map ↗</a>' : "") + "</div>") + "</div>" +
       '<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h2>Attendance history</h2><p>' + data.attendance.length + " recorded marks</p></div></div>" + (rows ? '<div class="table-wrap"><table><thead><tr><th>Class date</th><th>Mark</th><th>Coach note</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : emptyBox("Your attendance record will appear here.")) + "</div>";
   }
@@ -377,7 +404,7 @@
   }
   function studentPayments() {
     const set = settingFor(profile.academy);
-    const qr = safeUrl(set.payment_qr_url);
+    const qr = set._paymentQrUrl || safeUrl(set.payment_qr_url);
     const rows = data.payments.map(p => '<div class="list-item"><div class="item-main"><strong>' + esc(money(p.amount)) + " · " + esc(fmtDate(p.submitted_at)) + '</strong><small>' + esc(p.note || "Fee payment") + '</small></div><div class="item-end">' + statusBadge(p.status) + "</div></div>").join("");
     const qrBlock = qr ? '<div class="location-card"><span class="panel-kicker">Academy payment QR</span><p>Scan the payment code supplied by your academy. Then submit the receipt for owner review.</p><img src="' + esc(qr) + '" alt="Academy fee payment QR code" style="display:block;max-width:190px;max-height:190px;object-fit:contain;border-radius:10px;background:#fff;padding:8px;margin:12px 0"><a href="' + esc(qr) + '" target="_blank" rel="noopener" class="primary-btn small">Open payment QR ↗</a></div>' : '<div class="notice">Your academy has not added a payment QR link yet. Ask the owner for payment instructions.</div>';
     return studentHeading("My fee records", "Submit your payment receipt and see approval updates.") +
@@ -463,8 +490,22 @@
     modal.close();
     if (connect()) { toast("Cloud connection saved. Sign in or create a student ID."); await refresh(); }
   }
-  async function submitSettings(v) {
-    const row = { academy:v.academy, location:v.location.trim(), schedule:v.schedule.trim(), map_url:v.map_url.trim() || null, fee_amount:Number(v.fee_amount || 0), fee_currency:v.fee_currency || "INR", payment_qr_url:v.payment_qr_url.trim() || null, logo_url:v.logo_url.trim() || null };
+  async function submitSettings(form, v) {
+    const file = form.querySelector('input[name="payment_qr_file"]').files[0];
+    let paymentQrUrl = String(v.payment_qr_url || "").trim() || String(v.payment_qr_existing || "").trim() || null;
+    if (v.clear_payment_qr) paymentQrUrl = null;
+    if (file) {
+      const extensions = { "image/png":"png", "image/jpeg":"jpg", "image/webp":"webp" };
+      const extension = extensions[file.type];
+      if (!extension) throw new Error("Choose a PNG, JPG or WEBP QR image.");
+      if (file.size > 2 * 1024 * 1024) throw new Error("The QR image must be 2 MB or smaller.");
+      const token = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2);
+      const path = v.academy + "/payment-qr-" + token + "." + extension;
+      const { error: uploadError } = await client.storage.from("academy-assets").upload(path, file, { contentType:file.type, cacheControl:"3600", upsert:false });
+      if (uploadError) throw uploadError;
+      paymentQrUrl = qrStoragePrefix + path;
+    }
+    const row = { academy:v.academy, location:v.location.trim(), schedule:v.schedule.trim(), map_url:v.map_url.trim() || null, fee_amount:Number(v.fee_amount || 0), fee_currency:v.fee_currency || "INR", payment_qr_url:paymentQrUrl, logo_url:v.logo_url.trim() || null };
     const { error } = await client.from("academy_settings").upsert(row, { onConflict:"academy" });
     if (error) throw error;
     modal.close(); toast("Academy details updated."); await refresh();
@@ -562,7 +603,7 @@
       if (form.id === "auth-form") { await submitAuth(form); return; }
       const v = formValues(form);
       if (form.dataset.type === "cloud") await saveConfig(v);
-      else if (form.dataset.type === "settings") await submitSettings(v);
+      else if (form.dataset.type === "settings") await submitSettings(form, v);
       else if (form.dataset.type === "course") await submitCourse(v);
       else if (form.dataset.type === "task") await submitTask(v);
       else if (form.dataset.type === "attendance") await submitAttendance(v);
@@ -585,7 +626,11 @@
     const s = settingFor(a);
     showModal("Academy setup", academyName[a], '<input type="hidden" name="academy" value="' + a + '">' + field("Class location", "location", "text", s.location || "", {required:false}) + field("Days & class time", "schedule", "text", s.schedule || "", {required:false}) + field("Google Maps link", "map_url", "url", s.map_url || "", {required:false}) +
       '<div class="form-grid">' + field("Monthly fee", "fee_amount", "number", s.fee_amount || "", {required:false,min:"0",step:"1"}) + field("Currency", "fee_currency", "text", s.fee_currency || "INR", {required:false}) + "</div>" +
-      field("Payment QR image or link", "payment_qr_url", "url", s.payment_qr_url || "", {required:false}) + field("Academy logo image URL", "logo_url", "url", s.logo_url || "", {required:false}) + '<div class="notice">Use image URLs from a trusted location. These links are visible only to active students in this academy.</div>', "Save academy");
+      '<input type="hidden" name="payment_qr_existing" value="' + esc(s.payment_qr_url || "") + '">' +
+      field("Upload payment QR image", "payment_qr_file", "file", "", {required:false,accept:"image/png,image/jpeg,image/webp"}) +
+      field("Or use an image URL", "payment_qr_url", "url", safeUrl(s.payment_qr_url), {required:false}) +
+      '<label class="qr-clear-option"><input type="checkbox" name="clear_payment_qr" value="true"> Remove the current payment QR</label>' +
+      field("Academy logo image URL", "logo_url", "url", s.logo_url || "", {required:false}) + '<div class="notice">Uploaded QR images are private and visible to active students in this academy. Use PNG, JPG or WEBP up to 2 MB.</div>', "Save academy");
     $("#modal-form").dataset.type = "settings";
   }
   function modalCourse() {
@@ -687,6 +732,9 @@
       else if (action === "close-modal") modal.close();
       else if (action === "logout") { if (client) await client.auth.signOut(); }
       else if (action === "view") { activeView = target.dataset.view; render(); }
+      else if (action === "calendar-month") { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + Number(target.dataset.step || 0), 1); selectedAttendanceDate = ""; render(); }
+      else if (action === "calendar-today") { calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1); selectedAttendanceDate = ""; render(); }
+      else if (action === "calendar-day") { selectedAttendanceDate = target.dataset.date || ""; render(); }
       else if (action === "home") { event.preventDefault(); activeView = "overview"; render(); }
       else if (action === "academy-filter") { academyFilter = target.dataset.academy; render(); }
       else if (action === "edit-settings") modalSettings(target.dataset.academy);
@@ -726,6 +774,8 @@
   }
   app.addEventListener("click", onClick);
   app.addEventListener("submit", handleForm);
+  modal.addEventListener("click", onClick);
+  modal.addEventListener("cancel", event => { event.preventDefault(); modal.close(); });
   modal.addEventListener("click", event => {
     if (event.target === modal) modal.close();
   });
