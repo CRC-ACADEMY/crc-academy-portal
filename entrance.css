@@ -1,0 +1,18 @@
+.academy-showcase { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:30px; }
+.showcase-card { min-width:0; padding:12px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(150deg,rgba(174,131,255,.10),rgba(255,255,255,.025)); }
+.showcase-card:nth-child(2) { background:linear-gradient(150deg,rgba(206,255,100,.08),rgba(255,255,255,.025)); }
+.showcase-image { display:grid; place-items:center; aspect-ratio:1.35; overflow:hidden; border-radius:11px; background:#fff; margin-bottom:12px; }
+.showcase-image img { display:block; width:100%; height:100%; max-height:180px; object-fit:contain; }
+.showcase-label { display:block; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.showcase-card strong { display:block; font:700 clamp(14px,1.5vw,19px)/1.25 var(--display); margin-top:4px; overflow-wrap:anywhere; }
+.academy-brand-logos { display:flex; gap:4px; flex:none; }
+.academy-brand-logos img { width:36px; height:36px; object-fit:contain; background:#fff; border-radius:8px; }
+.brand-name { display:block; letter-spacing:.01em; line-height:1.2; }
+@media(max-width:600px) {
+  .academy-showcase { gap:8px; margin-top:20px; }
+  .showcase-card { padding:8px; }
+  .academy-brand-logos img { width:23px; height:30px; }
+  .brand-name { font-size:11px; }
+  .topbar { padding:0 3vw; }
+  .top-actions { gap:4px; }
+}
