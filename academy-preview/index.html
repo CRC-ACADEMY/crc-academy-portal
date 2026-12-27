@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spring Boots &amp; Chan Airgun Shooting Range</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body><div class="public-demo-note">Public preview · Use sample data only. Changes stay in this browser.</div>
+  <section id="entrance" class="entrance" hidden>
+    <header class="entrance-header">
+      <div class="entrance-brand"><div class="logos"><img src="../spring-boots.jpg" alt=""><img src="../chan-airgun-entrance.jpg" alt=""></div><div><strong>Spring Boots &amp; Chan Airgun Shooting Range</strong><small>Academy portal</small></div></div>
+      <span class="preview-badge">Local preview</span>
+    </header>
+    <main class="entrance-main">
+      <div class="entrance-copy">
+        <span class="eyebrow">TWO ACADEMIES · ONE WORKSPACE</span>
+        <h1>Your academy <span>workspace.</span></h1>
+        <p>Attendance, performance, courses, homework and fees for Spring Boots and Chan Airgun Shooting Range.</p>
+        <div class="entrance-logos">
+          <div><img src="../spring-boots.jpg" alt="Spring Boots logo"><strong>Spring Boots</strong></div>
+          <div><img src="../chan-airgun-entrance.jpg" alt="Chan Airgun Shooting Range logo"><strong>Chan Airgun Shooting Range</strong></div>
+        </div>
+      </div>
+      <div class="entrance-panel">
+        <span class="eyebrow">ACADEMY PORTAL</span>
+        <h2>Choose a workspace</h2>
+        <p>Explore the owner tools or the student experience.</p>
+        <a class="primary entrance-action" href="owner.html">Owner portal</a>
+        <a class="btn entrance-action" href="student.html">Student portal</a>
+        <small>This preview saves data in this browser. Student sign-in and online payments are not connected.</small>
+      </div>
+    </main>
+  </section>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="identity"><div class="logos"><img src="../spring-boots.jpg" alt="Spring Boots"><img src="../chan-airgun-entrance.jpg" alt="Chan Airgun Shooting Range"></div><div><strong>Academy workspace</strong><small>Spring Boots &amp; Chan Airgun Shooting Range</small></div></div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav id="navigation" aria-label="Workspace navigation"></nav>
+      <button class="home-link" id="entrance-home" type="button">← Portal entrance</button>
+      <div class="side-note"><span class="dot"></span> Local workspace<br><small id="storage-status">Loading local records…</small></div>
+    </aside>
+    <main>
+      <header class="top"><div><span class="eyebrow">ACADEMY PORTAL</span><h1 id="page-title">Overview</h1></div>
+        <div class="top-controls">
+          <div class="filter">Workspace<span class="workspace-badge" id="workspace-view">Owner workspace</span></div>
+          <label class="filter" id="academy-control">Academy<select id="academy-filter"><option value="all">All academies</option><option value="dance">Spring Boots</option><option value="range">Chan Airgun Shooting Range</option></select></label>
+          <label class="filter" id="student-control" hidden>Preview student<select id="student-picker"></select></label>
+        </div>
+      </header>
+      <section id="content" aria-live="polite"></section>
+    </main>
+  </div>
+  <dialog id="dialog"><form id="dialog-form"><div id="dialog-content"></div><div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button class="primary" type="submit" id="save">Save</button></div></form></dialog>
+  <div id="message" role="status"></div>
+  <script src="workbook.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
